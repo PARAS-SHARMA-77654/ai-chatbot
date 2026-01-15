@@ -143,7 +143,8 @@ class UI:
         theme = self.style_manager.theme
         
         panel = Panel(
-            Text(message, style=theme.user_text),
+            Text(message),
+            style="user",
             border_style=theme.user_text,
             box=ROUNDED,
             title=f"👤 {name}",
@@ -158,7 +159,8 @@ class UI:
         theme = self.style_manager.theme
         
         panel = Panel(
-            Text(message, style=theme.ai_text),
+            Text(message),
+            style="ai",
             border_style=theme.ai_text,
             box=ROUNDED,
             title=f"{mood_emoji} NovaMind",
@@ -285,6 +287,79 @@ class UI:
         self.console.print(Align.center(panel))
         self.console.print()
     
+        self.console.print()
+        self.console.print(Align.center(panel))
+        self.console.print()
+    
+    def show_project_status(self, project):
+        """Display project progress"""
+        if not project:
+            self.show_error("No active project.")
+            return
+
+        theme = self.style_manager.theme
+        progress = project.get_progress()
+        
+        # Build task list
+        task_table = Table(box=SIMPLE, show_header=False, padding=(0, 1), expand=True)
+        task_table.add_column("Status", width=3)
+        task_table.add_column("Task")
+        
+        for i, task in enumerate(project.tasks, 1):
+            check = "✅" if task.completed else "⬜"
+            desc = task.description
+            if task.completed:
+                desc = f"[dim strike]{desc}[/dim strike]"
+            task_table.add_row(f"{i}.", f"{check} {desc}")
+
+        # Progress bar
+        bar_width = 30
+        filled = int(progress * bar_width)
+        bar = "█" * filled + "░" * (bar_width - filled)
+        percent = int(progress * 100)
+        
+        content = [
+            f"[bold {theme.primary}]Active Project: {project.name}[/]\n",
+            f"Progress: [{theme.secondary}]{bar}[/] {percent}%",
+            "\nSteps:"
+        ]
+        
+        panel = Panel(
+            Align.left(
+                Text.assemble(
+                    *content,
+                    "\n",
+                )
+            ),
+            border_style=theme.border,
+            box=ROUNDED,
+            title="🚀 Project Tracker",
+            title_align="center",
+            padding=(1, 2)
+        )
+        
+        # We need to print the table inside the panel or below. 
+        # Rich Panels take Renderables, so we can use a Group.
+        from rich.console import Group
+        
+        group = Group(
+            Align.center(Text(f"{project.name}", style=f"bold {theme.primary}")),
+            Align.center(Text(f"\n[{theme.secondary}]{bar}[/] {percent}%\n")),
+            task_table
+        )
+        
+        final_panel = Panel(
+            group,
+            border_style=theme.border,
+            box=ROUNDED,
+            title="🚀 Project Tracker",
+            title_align="center",
+            padding=(1, 2),
+            width=min(60, self.term_width - 4)
+        )
+        
+        self.console.print(final_panel)
+
     def show_about(self):
         """Display about panel"""
         theme = self.style_manager.theme

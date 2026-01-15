@@ -118,6 +118,46 @@ COMMANDS: Dict[str, Command] = {
         description="Get a hint about hidden secrets",
         usage="/hint"
     ),
+    "project": Command(
+        name="project",
+        description="Create or switch project",
+        usage="/project <name>"
+    ),
+    "todo": Command(
+        name="todo",
+        description="Add a task to current project",
+        usage="/todo <description>"
+    ),
+    "done": Command(
+        name="done",
+        description="Mark task as complete",
+        usage="/done <task_number>"
+    ),
+    "status": Command(
+        name="status",
+        description="Show project progress",
+        usage="/status"
+    ),
+    "remember": Command(
+        name="remember",
+        description="Remember a fact permanently",
+        usage="/remember <key> <value>"
+    ),
+    "recall": Command(
+        name="recall",
+        description="Recall a remembered fact",
+        usage="/recall <key>"
+    ),
+    "forget": Command(
+        name="forget",
+        description="Forget a remembered fact",
+        usage="/forget <key>"
+    ),
+    "web": Command(
+        name="web",
+        description="Search the web",
+        usage="/web <query>"
+    ),
 }
 
 
@@ -174,6 +214,8 @@ class CommandParser:
             "General": ["help", "clear", "exit", "about"],
             "Customization": ["theme", "mode", "name", "sound", "focus"],
             "Session": ["stats", "achievements", "reset", "bookmark", "bookmarks"],
+            "Project": ["project", "todo", "done", "status"],
+            "Memory & Web": ["remember", "recall", "forget", "web"],
             "Fun": ["play", "hint"],
             "Export": ["export"],
         }

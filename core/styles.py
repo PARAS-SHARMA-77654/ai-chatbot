@@ -27,6 +27,8 @@ class ThemeColors:
     highlight: str        # Highlighted text
     muted: str            # Subtle text
     emoji: str            # Theme emoji
+    user_bg: Optional[str] = None  # User message background color
+    ai_bg: Optional[str] = None    # AI message background color
 
 
 # ============================================
@@ -118,6 +120,54 @@ THEMES: Dict[str, ThemeColors] = {
         muted="yellow4",
         emoji="🌅"
     ),
+    "candy": ThemeColors(
+        name="Cotton Candy",
+        primary="bright_magenta",
+        secondary="bright_cyan",
+        user_text="white",
+        ai_text="white",
+        system_text="bright_magenta",
+        error_text="bright_red",
+        border="bright_magenta",
+        background="black",
+        highlight="bright_white",
+        muted="grey70",
+        emoji="🍬",
+        user_bg="magenta3",
+        ai_bg="dodger_blue1"
+    ),
+    "midnight": ThemeColors(
+        name="Midnight Blue",
+        primary="bright_blue",
+        secondary="slate_blue1",
+        user_text="white",
+        ai_text="white",
+        system_text="slate_blue1",
+        error_text="red",
+        border="blue",
+        background="navy_blue",
+        highlight="bright_white",
+        muted="grey50",
+        emoji="🌙",
+        user_bg="navy_blue",
+        ai_bg="grey23"
+    ),
+    "forest": ThemeColors(
+        name="Enchanted Forest",
+        primary="chartreuse3",
+        secondary="spring_green3",
+        user_text="white",
+        ai_text="white",
+        system_text="chartreuse3",
+        error_text="red",
+        border="green",
+        background="dark_green",
+        highlight="bright_white",
+        muted="grey70",
+        emoji="🌲",
+        user_bg="dark_green",
+        ai_bg="dark_olive_green3"
+    ),
 }
 
 
@@ -137,8 +187,8 @@ class StyleManager:
         self.rich_theme = Theme({
             "primary": Style(color=self.theme.primary),
             "secondary": Style(color=self.theme.secondary),
-            "user": Style(color=self.theme.user_text, bold=True),
-            "ai": Style(color=self.theme.ai_text),
+            "user": Style(color=self.theme.user_text, bgcolor=self.theme.user_bg, bold=True),
+            "ai": Style(color=self.theme.ai_text, bgcolor=self.theme.ai_bg),
             "system": Style(color=self.theme.system_text, italic=True),
             "error": Style(color=self.theme.error_text, bold=True),
             "border": Style(color=self.theme.border),

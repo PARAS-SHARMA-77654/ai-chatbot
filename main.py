@@ -73,6 +73,7 @@ from core.easter_eggs import (
     get_8ball_response
 )
 from core.utils import is_question, sanitize_input
+from core.web_search import get_web_search
 
 
 class NovaMind:
@@ -337,6 +338,121 @@ class NovaMind:
         elif cmd == "hint":
             hint = self.eggs.get_random_hint()
             self.ui.show_system_message(f"🔮 Hint: {hint}")
+        
+        # ====================
+        # PROJECT COMMANDS
+        # ====================
+        
+        elif cmd == "project":
+            if args:
+                name = " ".join(args)
+                project = self.memory.create_project(name)
+                self.ui.show_success(f"Project '{name}' created and active! 🚀")
+                self.ui.show_project_status(project)
+            else:
+                current = self.memory.get_active_project()
+                if current:
+                    self.ui.show_project_status(current)
+                else:
+                    self.ui.show_system_message("Usage: /project <name>")
+        
+        elif cmd == "todo":
+            if args:
+                desc = " ".join(args)
+                task = self.memory.add_task(desc)
+                if task:
+                    self.ui.show_success(f"Task added: {desc}")
+                    self.ui.show_project_status(self.memory.get_active_project())
+                else:
+                    self.ui.show_error("No active project. Use /project <name> first.")
+            else:
+                self.ui.show_system_message("Usage: /todo <task_description>")
+        
+        elif cmd == "done":
+            if args and args[0].isdigit():
+                index = int(args[0])
+                task = self.memory.complete_task(index)
+                if task:
+                    self.ui.show_success(f"Task completed: {task.description} ✅")
+                    self.ui.show_project_status(self.memory.get_active_project())
+                else:
+                    self.ui.show_error(f"Task #{index} not found.")
+            else:
+                self.ui.show_system_message("Usage: /done <task_number>")
+        
+        elif cmd == "status":
+            project = self.memory.get_active_project()
+            if project:
+                self.ui.show_project_status(project)
+            else:
+                self.ui.show_error("No active project. Start one with /project <name>")
+        
+        # ====================
+        # MEMORY & WEB COMMANDS
+        # ====================
+        
+        elif cmd == "remember":
+            if len(args) >= 2:
+                key = args[0]
+                value = " ".join(args[1:])
+                self.memory.persistent.remember(key, value)
+                self.ui.show_success(f"Remembered: {key} = {value} 🧠")
+            else:
+                self.ui.show_system_message("Usage: /remember <key> <value>")
+        
+        elif cmd == "recall":
+            if args:
+                key = args[0]
+                value = self.memory.persistent.recall(key)
+                if value:
+                    self.ui.show_ai_message(f"🧠 Recall ({key}):\n{value}", "🧠")
+                else:
+                    self.ui.show_error(f"I don't remember anything about '{key}'.")
+            else:
+                self.ui.show_system_message("Usage: /recall <key>")
+        
+        elif cmd == "forget":
+            if args:
+                key = args[0]
+                if self.memory.persistent.forget(key):
+                    self.ui.show_success(f"Forgot '{key}'.")
+                else:
+                    self.ui.show_error(f"Nothing found for '{key}'.")
+            else:
+                self.ui.show_system_message("Usage: /forget <key>")
+        
+        elif cmd == "web":
+            if args:
+                query = " ".join(args)
+                self.ui.show_system_message(f"Searching web for: '{query}'...")
+                
+                # Perform search
+                web = get_web_search()
+                search_result = web.search(query)
+                
+                # Ask AI to summarize/answer
+                context = [
+                    {"role": "system", "content": f"Use the following search results to answer the user's question:\n\n{search_result}"}
+                ]
+                
+                # We reuse the normal conversation handler's display logic by just calling AI directly here
+                # but we want to display it nicely.
+                self.ui.show_user_message(f"/web {query}", self.memory.user_name)
+                
+                self.console.print()
+                self.console.print("  🌐 Browsing...", style=self.style_manager.theme.system_text)
+                
+                response = self.ai.generate_response(
+                    f"Based on the search results, please answer: {query}", 
+                    context=context,
+                    mood_hint="informative"
+                )
+                
+                self.ui.show_ai_message(response, "🌐")
+                self.memory.add_message("assistant", response) # Optional: add to history
+                
+            else:
+                self.ui.show_system_message("Usage: /web <query>")
         
         else:
             self.ui.show_error(f"Unknown command: /{cmd}. Try /help")

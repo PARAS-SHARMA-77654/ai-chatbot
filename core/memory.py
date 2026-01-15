@@ -6,6 +6,8 @@ Tracks achievements and provides session summaries.
 """
 
 import time
+import json
+import os
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
@@ -26,6 +28,28 @@ class Message:
             "timestamp": self.timestamp,
             "mood": self.mood
         }
+
+
+@dataclass
+class Task:
+    """A single task in a project"""
+    description: str
+    completed: bool = False
+    timestamp: float = field(default_factory=time.time)
+
+
+@dataclass
+class Project:
+    """A project containing tasks"""
+    name: str
+    tasks: List[Task] = field(default_factory=list)
+    created_at: float = field(default_factory=time.time)
+    
+    def get_progress(self) -> float:
+        """Get completion percentage (0.0 to 1.0)"""
+        if not self.tasks:
+            return 0.0
+        return sum(1 for t in self.tasks if t.completed) / len(self.tasks)
 
 
 @dataclass
@@ -70,6 +94,70 @@ class Bookmark:
     timestamp: float
     mood: str
 
+@dataclass
+class Bookmark:
+    """Saved conversation moment"""
+    index: int
+    message_preview: str
+    timestamp: float
+    mood: str
+
+
+class PersistentMemory:
+    """
+    Manages long-term storage of important facts.
+    Saves to memory.json in the project root.
+    """
+    
+    def __init__(self, filename: str = "memory.json"):
+        self.filename = filename
+        self.data: Dict[str, Any] = {}
+        self.load()
+    
+    def load(self):
+        """Load memory from file"""
+        if os.path.exists(self.filename):
+            try:
+                with open(self.filename, 'r', encoding='utf-8') as f:
+                    self.data = json.load(f)
+            except Exception as e:
+                print(f"Error loading memory: {e}")
+                self.data = {}
+    
+    def save(self):
+        """Save memory to file"""
+        try:
+            with open(self.filename, 'w', encoding='utf-8') as f:
+                json.dump(self.data, f, indent=2)
+        except Exception as e:
+            print(f"Error saving memory: {e}")
+    
+    def remember(self, key: str, value: Any):
+        """Store a fact"""
+        self.data[key] = {
+            "value": value,
+            "timestamp": time.time()
+        }
+        self.save()
+    
+    def recall(self, key: str) -> Optional[Any]:
+        """Retrieve a fact"""
+        if key in self.data:
+            return self.data[key]["value"]
+        return None
+    
+    def forget(self, key: str) -> bool:
+        """Remove a fact"""
+        if key in self.data:
+            del self.data[key]
+            self.save()
+            return True
+        return False
+    
+    def get_all(self) -> Dict[str, Any]:
+        """Get all stored facts"""
+        return {k: v["value"] for k, v in self.data.items()}
+
 
 class ConversationMemory:
     """
@@ -86,6 +174,13 @@ class ConversationMemory:
         self.current_mode: str = "friendly"
         self.current_theme: str = "neon"
         self._last_user_message_time: float = 0
+        
+        # Project Tracking
+        self.projects: List[Project] = []
+        self.active_project_index: int = -1
+        
+        # Long-term Memory
+        self.persistent = PersistentMemory()
     
     def add_message(self, role: str, content: str, mood: str = "neutral"):
         """Add a message to conversation history"""
@@ -211,6 +306,43 @@ class ConversationMemory:
         
         return None
     
+        return None
+    
+    # ============================================
+    # PROJECT TRACKING
+    # ============================================
+    
+    def create_project(self, name: str) -> Project:
+        """Create and activate a new project"""
+        project = Project(name=name)
+        self.projects.append(project)
+        self.active_project_index = len(self.projects) - 1
+        return project
+    
+    def get_active_project(self) -> Optional[Project]:
+        """Get the currently active project"""
+        if 0 <= self.active_project_index < len(self.projects):
+            return self.projects[self.active_project_index]
+        return None
+    
+    def add_task(self, description: str) -> Optional[Task]:
+        """Add task to active project"""
+        project = self.get_active_project()
+        if project:
+            task = Task(description=description)
+            project.tasks.append(task)
+            return task
+        return None
+    
+    def complete_task(self, index: int) -> Optional[Task]:
+        """Mark task as complete (1-based index)"""
+        project = self.get_active_project()
+        if project and 0 <= index - 1 < len(project.tasks):
+            task = project.tasks[index - 1]
+            task.completed = True
+            return task
+        return None
+
     def get_session_summary(self) -> dict:
         """Get comprehensive session summary"""
         return {
